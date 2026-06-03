@@ -1,14 +1,14 @@
-package com.example.ripplechat.app.data.model.ui.theme.screens.home
+package com.example.ripplechat.app.ui.screens.dashboard
 
 
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.ripplechat.app.data.local.NotificationPreferences
-import com.example.ripplechat.app.data.model.ChatListItem
-import com.example.ripplechat.app.data.model.User
-import com.example.ripplechat.app.data.model.firebase.FirebaseSource
-import com.example.ripplechat.data.repository.ChatRepository
+import com.example.ripplechat.core.data.local.NotificationPreferences
+import com.example.ripplechat.core.domain.model.ChatListItem
+import com.example.ripplechat.core.domain.model.User
+import com.example.ripplechat.core.data.firebase.FirebaseSource
+import com.example.ripplechat.core.data.repository.ChatRepository
 import com.google.firebase.firestore.ListenerRegistration
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,6 +47,11 @@ class DashBoardVM @Inject constructor(
     // NEW: Chat list with metadata instead of contacts
     private val _chatList = MutableStateFlow<List<ChatListItem>>(emptyList())
     val chatList = _chatList.asStateFlow()
+
+    // True until the first chat snapshot arrives, so the UI can show a skeleton
+    // loader instead of an empty state on cold start.
+    private val _isLoadingChats = MutableStateFlow(true)
+    val isLoadingChats = _isLoadingChats.asStateFlow()
 
     private val _searchResults = MutableStateFlow<List<User>>(emptyList())
     val searchResults = _searchResults.asStateFlow()
@@ -152,6 +157,7 @@ class DashBoardVM @Inject constructor(
                     participants = (data["participants"] as? List<String>) ?: emptyList()
                 )
             }
+            _isLoadingChats.value = false
         }
     }
 

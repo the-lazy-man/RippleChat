@@ -5,11 +5,11 @@ import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.ripplechat.app.data.model.MediaType
-import com.example.ripplechat.app.data.model.Status
-import com.example.ripplechat.app.data.model.firebase.FirebaseSource
-import com.example.ripplechat.app.util.CloudinaryUploadHelper
-import com.example.ripplechat.data.repository.ChatRepository
+import com.example.ripplechat.core.domain.model.MediaType
+import com.example.ripplechat.core.domain.model.Status
+import com.example.ripplechat.core.data.firebase.FirebaseSource
+import com.example.ripplechat.core.data.util.CloudinaryUploadHelper
+import com.example.ripplechat.core.data.repository.ChatRepository
 import com.google.firebase.firestore.ListenerRegistration
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -231,10 +231,11 @@ class StatusVM @Inject constructor(
                 firebase.deleteStatus(uid, statusId)
                 
                 // If it's a media status, delete the media file from Cloudinary
-                if (status != null && status.mediaUrl != null && 
+                val mediaUrl = status?.mediaUrl
+                if (status != null && mediaUrl != null &&
                     (status.mediaType == MediaType.IMAGE || status.mediaType == MediaType.VIDEO)) {
                     val resourceType = if (status.mediaType == MediaType.VIDEO) "video" else "image"
-                    firebase.deleteStatusMedia(status.mediaUrl, resourceType)
+                    firebase.deleteStatusMedia(mediaUrl, resourceType)
                 }
                 
                 Log.d("StatusVM", "Status deleted successfully: $statusId")

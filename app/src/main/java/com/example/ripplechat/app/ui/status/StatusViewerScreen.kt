@@ -19,8 +19,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.example.ripplechat.app.data.model.MediaType
-import com.example.ripplechat.app.data.model.Status
+import com.example.ripplechat.core.domain.model.MediaType
+import com.example.ripplechat.core.domain.model.Status
 import kotlinx.coroutines.delay
 import android.widget.VideoView
 import androidx.compose.ui.viewinterop.AndroidView
@@ -162,7 +162,7 @@ fun StatusViewerScreen(
                         .padding(16.dp)
                 ) {
                     Text(
-                        text = status.caption,
+                        text = status.caption.orEmpty(),
                         color = Color.White,
                         style = MaterialTheme.typography.bodyMedium
                     )

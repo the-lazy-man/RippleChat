@@ -10,7 +10,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.example.ripplechat.MainActivity
 import com.example.ripplechat.R
-import com.example.ripplechat.app.data.local.NotificationPreferences
+import com.example.ripplechat.core.data.local.NotificationPreferences
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.messaging.FirebaseMessagingService

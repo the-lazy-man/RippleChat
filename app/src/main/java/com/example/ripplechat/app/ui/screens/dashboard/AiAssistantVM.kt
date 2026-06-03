@@ -1,4 +1,4 @@
-package com.pos.core.viewmodel // Assume a package name
+package com.example.ripplechat.app.ui.screens.dashboard
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

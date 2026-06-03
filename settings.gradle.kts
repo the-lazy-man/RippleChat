@@ -22,4 +22,8 @@ dependencyResolutionManagement {
 // ... (The rest of your settings.gradle.kts)
 rootProject.name = "RippleChat"
 include(":app")
+include(":core:common")
+include(":core:domain")
+include(":core:data")
+include(":core:ui")
  

@@ -4,8 +4,8 @@ import android.content.Context
 import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import com.example.ripplechat.app.di.ChatRepositoryEntryPoint
-import com.example.ripplechat.data.repository.ChatRepository
+import com.example.ripplechat.core.data.di.ChatRepositoryEntryPoint
+import com.example.ripplechat.core.data.repository.ChatRepository
 import dagger.hilt.android.EntryPointAccessors
 
 /**

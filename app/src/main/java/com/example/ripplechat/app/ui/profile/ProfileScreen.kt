@@ -1,4 +1,5 @@
 package com.example.ripplechat.app.ui.profile
+import com.example.ripplechat.navigation.Destination
 
 import android.net.Uri
 import android.widget.Toast
@@ -50,8 +51,8 @@ import android.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.Image
 
-import com.example.ripplechat.profile.ProfileState
-import com.example.ripplechat.profile.ProfileViewModel
+import com.example.ripplechat.app.ui.profile.ProfileState
+import com.example.ripplechat.app.ui.profile.ProfileViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -187,8 +188,8 @@ fun ProfileScreen(
             OutlinedButton(
                 onClick = {
                     viewModel.logout {
-                        navController.navigate("login") {
-                            popUpTo("dashboard") { inclusive = true }
+                        navController.navigate(Destination.Login.route) {
+                            popUpTo(Destination.Dashboard.route) { inclusive = true }
                         }
                     }
                 },

@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
-import com.example.ripplechat.app.data.model.MediaType
+import com.example.ripplechat.core.domain.model.MediaType
 
 @Composable
 fun StatusUploadDialog(

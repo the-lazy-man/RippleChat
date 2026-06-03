@@ -1,9 +1,9 @@
-package com.example.ripplechat.app.ui.auth
+package com.example.ripplechat.app.ui.screens.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.ripplechat.app.data.model.firebase.FirebaseSource
-import com.example.ripplechat.app.local.AuthPreferences
+import com.example.ripplechat.core.data.firebase.FirebaseSource
+import com.example.ripplechat.core.data.AuthPreferences
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import dagger.hilt.android.lifecycle.HiltViewModel

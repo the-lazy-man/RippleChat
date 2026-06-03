@@ -31,8 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.pos.core.viewmodel.AiMessage
-import com.pos.core.viewmodel.AiViewModel
+import com.example.ripplechat.app.ui.screens.dashboard.AiMessage
+import com.example.ripplechat.app.ui.screens.dashboard.AiViewModel
 
 
 @Composable

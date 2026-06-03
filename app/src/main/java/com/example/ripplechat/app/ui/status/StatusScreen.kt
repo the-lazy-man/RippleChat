@@ -1,4 +1,5 @@
 package com.example.ripplechat.app.ui.status
+import com.example.ripplechat.navigation.Destination
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -6,6 +7,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -14,9 +17,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
-import com.example.ripplechat.app.data.model.Status
+import coil.request.ImageRequest
+import com.example.ripplechat.core.domain.model.Status
+import com.example.ripplechat.core.ui.components.EmptyState
 
 @Composable
 fun StatusScreen(
@@ -24,9 +32,9 @@ fun StatusScreen(
     viewModel: StatusVM,
     onAddStatusClick: () -> Unit
 ) {
-    val myStatuses by viewModel.myStatuses.collectAsState()
-    val contactStatuses by viewModel.contactStatuses.collectAsState()
-    val userNames by viewModel.userNames.collectAsState()
+    val myStatuses by viewModel.myStatuses.collectAsStateWithLifecycle()
+    val contactStatuses by viewModel.contactStatuses.collectAsStateWithLifecycle()
+    val userNames by viewModel.userNames.collectAsStateWithLifecycle()
 
     Column(
         modifier = Modifier
@@ -44,7 +52,7 @@ fun StatusScreen(
                     onAddStatusClick()
                 } else {
                     // Navigate to my status viewer
-                    navController.navigate("my_status_viewer")
+                    navController.navigate(Destination.MyStatusViewer.route)
                 }
             }
         )
@@ -53,33 +61,41 @@ fun StatusScreen(
             Spacer(modifier = Modifier.height(8.dp))
             HorizontalDivider()
             Spacer(modifier = Modifier.height(8.dp))
-            
+
             Text(
                 text = "Recent updates",
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
-        }
 
-        // Contacts Status Section
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            items(contactStatuses.entries.toList()) { (userId, statuses) ->
-                if (statuses.isNotEmpty()) {
-                    StatusItem(
-                        title = userNames[userId] ?: "Loading...",
-                        subtitle = getTimeAgo(statuses.first().timestamp),
-                        imageUrl = statuses.firstOrNull()?.mediaUrl,
-                        hasStatus = true,
-                        onClick = {
-                            // Navigate to others' status viewer
-                            navController.navigate("status_viewer/$userId")
+            // Contacts Status Section
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                items(contactStatuses.entries.toList(), key = { it.key }) { (userId, statuses) ->
+                    if (statuses.isNotEmpty()) {
+                        Box(Modifier.animateItem()) {
+                            StatusItem(
+                                title = userNames[userId] ?: "Loading...",
+                                subtitle = getTimeAgo(statuses.first().timestamp),
+                                imageUrl = statuses.firstOrNull()?.mediaUrl,
+                                hasStatus = true,
+                                onClick = {
+                                    navController.navigate(Destination.StatusViewer.create(userId))
+                                }
+                            )
                         }
-                    )
+                    }
                 }
             }
+        } else {
+            EmptyState(
+                icon = Icons.Filled.PhotoCamera,
+                title = "No recent updates",
+                subtitle = "Status updates from your contacts will appear here. Tap + to share yours.",
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }
@@ -92,6 +108,7 @@ private fun StatusItem(
     hasStatus: Boolean,
     onClick: () -> Unit
 ) {
+    val sizePx = with(LocalDensity.current) { 56.dp.roundToPx() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -102,7 +119,11 @@ private fun StatusItem(
         // Profile Picture with Status Ring
         Box {
             AsyncImage(
-                model = imageUrl ?: "https://ui-avatars.com/api/?name=$title&background=random",
+                model = ImageRequest.Builder(LocalContext.current)
+                    .data(imageUrl ?: "https://ui-avatars.com/api/?name=$title&background=random")
+                    .size(sizePx)
+                    .crossfade(true)
+                    .build(),
                 contentDescription = null,
                 modifier = Modifier
                     .size(56.dp)

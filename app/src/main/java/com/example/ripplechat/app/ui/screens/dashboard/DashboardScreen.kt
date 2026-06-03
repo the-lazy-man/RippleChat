@@ -1,8 +1,7 @@
-package com.example.ripplechat.app.ui.dashboard
+package com.example.ripplechat.app.ui.screens.dashboard
+import com.example.ripplechat.navigation.Destination
 
-import android.annotation.SuppressLint
-    import android.util.Log
-import androidx.compose.animation.core.animateFloatAsState
+import android.util.Log
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -40,16 +39,14 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxState
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.activity.compose.rememberLauncherForActivityResult
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
@@ -62,7 +59,6 @@ import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -79,15 +75,23 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
+import kotlin.math.absoluteValue
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import coil.compose.AsyncImage
-import com.example.ripplechat.app.data.model.ChatListItem
-import com.example.ripplechat.app.data.model.User
-import com.example.ripplechat.app.data.model.ui.theme.screens.home.DashBoardVM
+import com.example.ripplechat.core.ui.components.Avatar
+import com.example.ripplechat.core.ui.components.EmptyState
+import com.example.ripplechat.core.ui.components.SkeletonBlock
+import com.example.ripplechat.core.ui.components.shimmerBrush
+import androidx.compose.material.icons.filled.ChatBubbleOutline
+import com.example.ripplechat.core.domain.model.ChatListItem
+import com.example.ripplechat.core.domain.model.User
+import com.example.ripplechat.app.ui.screens.dashboard.DashBoardVM
+import com.example.ripplechat.app.ui.chat.NewGroupSheet
 import com.example.ripplechat.app.ui.profile.ProfileScreen
 import com.example.ripplechat.app.ui.screens.dashboard.AiAssistantDialog
-import com.example.ripplechat.profile.ProfileViewModel
+import com.example.ripplechat.app.ui.profile.ProfileViewModel
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -97,7 +101,7 @@ import com.example.ripplechat.app.ui.status.StatusScreen
 import com.example.ripplechat.app.ui.status.StatusVM
 import com.example.ripplechat.app.ui.status.StatusViewerScreen
 import com.example.ripplechat.app.ui.status.StatusUploadDialog
-import com.example.ripplechat.app.data.model.Status
+import com.example.ripplechat.core.domain.model.Status
 
 // Assume showToast is available or implemented/removed if not.
 
@@ -123,6 +127,9 @@ fun DashboardScreen(
     
     // Status upload state
     var showStatusUpload by remember { mutableStateOf(false) }
+
+    // New group bottom sheet
+    var showNewGroupSheet by remember { mutableStateOf(false) }
     
     // QR Scanner State
     val ctx = LocalContext.current
@@ -145,9 +152,7 @@ fun DashboardScreen(
         }
     }
 
-    val chatList by dashboardViewModel.chatList.collectAsState()
-    val userNames by statusViewModel.userNames.collectAsState()
-    val contactStatuses by statusViewModel.contactStatuses.collectAsState()
+    val chatList by dashboardViewModel.chatList.collectAsStateWithLifecycle()
 
     val selectedChats = remember { mutableStateListOf<String>() }
 
@@ -200,7 +205,7 @@ fun DashboardScreen(
                 TopAppBar(
                     title = { Text("Ripple Chat") },
                     actions = {
-                        IconButton(onClick = { navController.navigate("create_group") }) {
+                        IconButton(onClick = { showNewGroupSheet = true }) {
                             Icon(Icons.Default.GroupAdd, contentDescription = "Create Group")
                         }
                         IconButton(onClick = {
@@ -247,23 +252,37 @@ fun DashboardScreen(
 
             HorizontalPager(
                 state = pagerState,
+                beyondViewportPageCount = 1,
                 modifier = Modifier.fillMaxSize()
             ) { page ->
-                when (page) {
-                    // FIX: Renamed the complicated logic into a dedicated composable
-                    0 -> ChatListAndSearchTab(
-                        navController = navController,
-                        dashboardViewModel = dashboardViewModel,
-                        selectedChats = selectedChats
-                    )
-                    1 -> StatusScreen(
-                        navController = navController,
-                        viewModel = statusViewModel,
-                        onAddStatusClick = {
-                            showStatusUpload = true
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            // Fade-through: a page dims toward the edges of the swipe and
+                            // is fully opaque when settled. Runs in the layer phase (no
+                            // recomposition), so it's cheap per frame.
+                            val offset = ((pagerState.currentPage - page) +
+                                    pagerState.currentPageOffsetFraction).absoluteValue
+                            alpha = lerp(0.4f, 1f, 1f - offset.coerceIn(0f, 1f))
                         }
-                    )
-                    2 -> ProfileTab(navController = navController, profileVM = profileViewModel)
+                ) {
+                    when (page) {
+                        // FIX: Renamed the complicated logic into a dedicated composable
+                        0 -> ChatListAndSearchTab(
+                            navController = navController,
+                            dashboardViewModel = dashboardViewModel,
+                            selectedChats = selectedChats
+                        )
+                        1 -> StatusScreen(
+                            navController = navController,
+                            viewModel = statusViewModel,
+                            onAddStatusClick = {
+                                showStatusUpload = true
+                            }
+                        )
+                        2 -> ProfileTab(navController = navController, profileVM = profileViewModel)
+                    }
                 }
             }
             
@@ -282,6 +301,23 @@ fun DashboardScreen(
                 AiAssistantDialog(
                     onDismiss = { showAssistant.value = false }
                 )
+            }
+
+            // New Group bottom sheet
+            if (showNewGroupSheet) {
+                val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+                ModalBottomSheet(
+                    onDismissRequest = { showNewGroupSheet = false },
+                    sheetState = sheetState
+                ) {
+                    NewGroupSheet(
+                        dashboardViewModel = dashboardViewModel,
+                        onDismiss = { showNewGroupSheet = false },
+                        onGroupCreated = { groupId, groupName ->
+                            navController.navigate(Destination.Chat.create(groupId, "group", groupName))
+                        }
+                    )
+                }
             }
             
             // Status Upload Dialog
@@ -336,7 +372,7 @@ fun DashboardScreen(
                                 val currentUid = FirebaseAuth.getInstance().currentUser?.uid
                                 if (currentUid != null) {
                                     val chatId = if (currentUid < scannedUid) "$currentUid-$scannedUid" else "$scannedUid-$currentUid"
-                                    navController.navigate("chat/$chatId/$scannedUid/$scannedName")
+                                    navController.navigate(Destination.Chat.create(chatId, scannedUid, scannedName))
                                 }
                             }
                         }) {
@@ -386,9 +422,12 @@ fun ChatListAndSearchTab(
     var chatToDelete by remember { mutableStateOf<ChatListItem?>(null) }
     var showDeleteDialog by remember { mutableStateOf(false) }
 
-    val chatList by dashboardViewModel.chatList.collectAsState()
-    val searchResults by dashboardViewModel.searchResults.collectAsState()
-    val allUsersForSearch by dashboardViewModel.allUsersForSearch.collectAsState()
+    val chatList by dashboardViewModel.chatList.collectAsStateWithLifecycle()
+    val searchResults by dashboardViewModel.searchResults.collectAsStateWithLifecycle()
+    val allUsersForSearch by dashboardViewModel.allUsersForSearch.collectAsStateWithLifecycle()
+    // Collected once here, then passed down — avoids a flow collector per list row.
+    val mutedUsers by dashboardViewModel.mutedUsers.collectAsStateWithLifecycle()
+    val isLoadingChats by dashboardViewModel.isLoadingChats.collectAsStateWithLifecycle()
 
     // --- Logic for determining what to display ---
     val showingChats = !isSearchActive && searchQuery.isEmpty()
@@ -438,87 +477,103 @@ fun ChatListAndSearchTab(
                 }
         )
 
-        // Title for the List
-        if (isSearchActive && usersToShow.isEmpty()) {
-            Text(
-                "Find new friends above!",
-                modifier = Modifier.padding(horizontal = 12.dp),
-                style = MaterialTheme.typography.labelMedium
-            )
-        } else if (searchQuery.isNotBlank()) {
-            Text(
-                "Search results",
-                modifier = Modifier.padding(horizontal = 12.dp),
-                style = MaterialTheme.typography.labelMedium
-            )
-        } else if (!isSearchActive && chatList.isNotEmpty()) {
-            Text(
-                "Your Chats",
-                modifier = Modifier.padding(horizontal = 12.dp),
-                style = MaterialTheme.typography.labelMedium
-            )
-        }
-
-
-        // 📋 Chat list and user search results
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            // Show existing chats when not searching
-            if (showingChats) {
-                items(chatList, key = { it.chatId }) { chatItem ->
-                    val isSelected = selectedChats.contains(chatItem.peerUid)
-                    
-                    ChatCard(
-                        chatItem = chatItem,
-                        onChatClick = {
-                            if (selectedChats.isNotEmpty()) {
-                                if (isSelected) selectedChats.remove(chatItem.peerUid)
-                                else selectedChats.add(chatItem.peerUid)
-                            } else {
-                                dashboardViewModel.markChatAsRead(chatItem.chatId)
-                                val safeUid = if (chatItem.isGroup) "group" else chatItem.peerUid.takeIf { it.isNotBlank() } ?: "group"
-                                val safeName = if (chatItem.isGroup) {
-                                    chatItem.groupName?.takeIf { it.isNotBlank() } ?: "Group"
-                                } else {
-                                    chatItem.peerName.takeIf { it.isNotBlank() } ?: "Unknown"
-                                }
-                                navController.navigate("chat/${chatItem.chatId}/$safeUid/$safeName")
-                            }
-                        },
-                        onChatLongClick = {
-                            if (isSelected) selectedChats.remove(chatItem.peerUid)
-                            else selectedChats.add(chatItem.peerUid)
-                        },
-                        isSelected = isSelected,
-                        dashboardViewModel = dashboardViewModel
-                    )
-                }
-            } else {
-                // Show user search results
-                items(usersToShow, key = { it.uid }) { user ->
-                    UserCard(
-                        user = user,
-                        onChatClick = {
-                            val currentUid = currentUser?.uid
-                            if (currentUid != null) {
-                                val chatId = if (currentUid < user.uid) "$currentUid-${user.uid}" else "${user.uid}-$currentUid"
-                                navController.navigate("chat/$chatId/${user.uid}/${user.name}")
-                            }
-                        },
-                        dashboardViewModel = dashboardViewModel,
-                        onAddContact = { uid ->
-                            scope.launch {
-                                dashboardViewModel.addContact(uid)
-                                isSearchActive = false
-                                searchQuery = ""
-                                keyboardController?.hide()
-                            }
-                        },
-                        isContact = false
-                    )
+        // Content area: skeleton loader → empty state → list
+        when {
+            // Cold start: first chat snapshot hasn't arrived yet
+            showingChats && isLoadingChats && chatList.isEmpty() -> {
+                ChatListSkeleton(modifier = Modifier.weight(1f))
+            }
+            // Loaded, but the user has no chats
+            showingChats && chatList.isEmpty() -> {
+                EmptyState(
+                    icon = Icons.Default.ChatBubbleOutline,
+                    title = "No chats yet",
+                    subtitle = "Search for people above to start your first conversation.",
+                    actionLabel = "Find people",
+                    onAction = {
+                        isSearchActive = true
+                        dashboardViewModel.fetchAllUsers()
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            // Searching but nothing matched
+            !showingChats && usersToShow.isEmpty() -> {
+                EmptyState(
+                    icon = Icons.Default.Search,
+                    title = if (searchQuery.isNotBlank()) "No users found" else "Find new friends",
+                    subtitle = if (searchQuery.isNotBlank()) "Try a different name."
+                    else "Search by name to discover people on RippleChat.",
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            // Content
+            else -> {
+                Text(
+                    text = if (showingChats) "Your Chats" else "Search results",
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                    style = MaterialTheme.typography.labelMedium
+                )
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (showingChats) {
+                        items(chatList, key = { it.chatId }) { chatItem ->
+                            val isSelected = selectedChats.contains(chatItem.peerUid)
+                            ChatCard(
+                                modifier = Modifier.animateItem(),
+                                chatItem = chatItem,
+                                onChatClick = {
+                                    if (selectedChats.isNotEmpty()) {
+                                        if (isSelected) selectedChats.remove(chatItem.peerUid)
+                                        else selectedChats.add(chatItem.peerUid)
+                                    } else {
+                                        dashboardViewModel.markChatAsRead(chatItem.chatId)
+                                        val safeUid = if (chatItem.isGroup) "group" else chatItem.peerUid.takeIf { it.isNotBlank() } ?: "group"
+                                        val safeName = if (chatItem.isGroup) {
+                                            chatItem.groupName?.takeIf { it.isNotBlank() } ?: "Group"
+                                        } else {
+                                            chatItem.peerName.takeIf { it.isNotBlank() } ?: "Unknown"
+                                        }
+                                        navController.navigate(Destination.Chat.create(chatItem.chatId, safeUid, safeName))
+                                    }
+                                },
+                                onChatLongClick = {
+                                    if (isSelected) selectedChats.remove(chatItem.peerUid)
+                                    else selectedChats.add(chatItem.peerUid)
+                                },
+                                isSelected = isSelected,
+                                isMuted = mutedUsers.contains(chatItem.peerUid)
+                            )
+                        }
+                    } else {
+                        items(usersToShow, key = { it.uid }) { user ->
+                            UserCard(
+                                modifier = Modifier.animateItem(),
+                                user = user,
+                                onChatClick = {
+                                    val currentUid = currentUser?.uid
+                                    if (currentUid != null) {
+                                        val chatId = if (currentUid < user.uid) "$currentUid-${user.uid}" else "${user.uid}-$currentUid"
+                                        navController.navigate(Destination.Chat.create(chatId, user.uid, user.name))
+                                    }
+                                },
+                                dashboardViewModel = dashboardViewModel,
+                                onAddContact = { uid ->
+                                    scope.launch {
+                                        dashboardViewModel.addContact(uid)
+                                        isSearchActive = false
+                                        searchQuery = ""
+                                        keyboardController?.hide()
+                                    }
+                                },
+                                isContact = false,
+                                isMuted = mutedUsers.contains(user.uid)
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -566,6 +621,36 @@ private fun ProfileTab(navController: NavController, profileVM: ProfileViewModel
     ProfileScreen(navController, profileVM)
 }
 
+/** Shimmering placeholder rows shown while the first chat snapshot loads. */
+@Composable
+private fun ChatListSkeleton(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
+    ) {
+        repeat(7) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(shimmerBrush())
+                )
+                Spacer(Modifier.width(16.dp))
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    SkeletonBlock(Modifier.fillMaxWidth(0.45f))
+                    SkeletonBlock(Modifier.fillMaxWidth(0.8f), height = 12.dp)
+                }
+            }
+        }
+    }
+}
+
 
 // --- Shared Components ---
 
@@ -576,13 +661,11 @@ private fun ChatCard(
     onChatClick: () -> Unit,
     onChatLongClick: () -> Unit,
     isSelected: Boolean,
-    dashboardViewModel: DashBoardVM
+    isMuted: Boolean,
+    modifier: Modifier = Modifier
 ) {
-    val mutedUsers by dashboardViewModel.mutedUsers.collectAsState(initial = emptySet())
-    val isMuted = mutedUsers.contains(chatItem.peerUid)
-    
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp, horizontal = 8.dp)
             .combinedClickable(
@@ -599,21 +682,15 @@ private fun ChatCard(
         ) {
             // Profile Picture
             val displayName = if (chatItem.isGroup) (chatItem.groupName ?: "Group") else chatItem.peerName
-            val displayPic = if (chatItem.isGroup) {
-                chatItem.groupIcon ?: "https://ui-avatars.com/api/?name=${displayName}&background=random"
-            } else {
-                chatItem.peerProfilePic ?: "https://ui-avatars.com/api/?name=${displayName}"
-            }
-            
+            val displayPic = if (chatItem.isGroup) chatItem.groupIcon else chatItem.peerProfilePic
+
             Box {
-                AsyncImage(
-                    model = displayPic,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
+                Avatar(
+                    name = displayName,
+                    url = displayPic,
+                    size = 48.dp
                 )
-                
+
                 // Unread count badge
                 if (chatItem.unreadCount > 0) {
                     Box(
@@ -703,17 +780,16 @@ private fun formatTimestamp(timestamp: Long): String {
 @Composable
 private fun UserCard(
     user: User,
-    dashboardViewModel: DashBoardVM ,
+    dashboardViewModel: DashBoardVM,
     onChatClick: () -> Unit,
     onAddContact: (String) -> Unit,
-    isContact: Boolean
+    isContact: Boolean,
+    isMuted: Boolean,
+    modifier: Modifier = Modifier
 ) {
-    val mutedUsers by dashboardViewModel.mutedUsers.collectAsState(initial = emptySet())
-    // Derive the boolean from the collected state (reusable)
-    val isMuted = user?.let { mutedUsers.contains(it.uid) }
     Card(
         onClick = onChatClick,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp, horizontal = 8.dp)
     ) {
@@ -721,13 +797,10 @@ private fun UserCard(
             Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AsyncImage(
-                model = user.profileImageUrl
-                    ?: "https://ui-avatars.com/api/?name=${user.name}",
-                contentDescription = null,
-                modifier = Modifier
-                    .size(20.dp)
-                    .clip(CircleShape)
+            Avatar(
+                name = user.name,
+                url = user.profileImageUrl,
+                size = 40.dp
             )
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
@@ -766,37 +839,3 @@ private fun UserCard(
         }
     }
 }
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SwipeToDismissBackground(dismissState: SwipeToDismissBoxState) {
-    val color = when (dismissState.targetValue) {
-        SwipeToDismissBoxValue.EndToStart -> MaterialTheme.colorScheme.error
-        else -> Color.Transparent
-    }
-
-    val scale by animateFloatAsState(
-        if (dismissState.targetValue == SwipeToDismissBoxValue.EndToStart) 1f else 0.75f,
-        label = "DeleteIconScale"
-    )
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(color),
-        contentAlignment = Alignment.CenterEnd
-    ) {
-        Icon(
-            Icons.Default.Delete,
-            contentDescription = "Delete",
-            tint = MaterialTheme.colorScheme.onError,
-            modifier = Modifier
-                .padding(horizontal = 20.dp)
-                .scale(scale)
-        )
-    }
-}
-
-@SuppressLint("SuspiciousModifierThen")
-@Composable
-fun Modifier.scale(scale: Float) = this.then(graphicsLayer { scaleX = scale; scaleY = scale })

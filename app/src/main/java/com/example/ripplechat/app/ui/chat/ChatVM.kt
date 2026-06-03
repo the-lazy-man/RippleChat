@@ -10,8 +10,8 @@ import androidx.lifecycle.viewModelScope
 import com.cloudinary.android.MediaManager
 import com.cloudinary.android.callback.ErrorInfo
 import com.cloudinary.android.callback.UploadCallback
-import com.example.ripplechat.app.data.model.ChatMessage
-import com.example.ripplechat.data.repository.ChatRepository
+import com.example.ripplechat.core.domain.model.ChatMessage
+import com.example.ripplechat.core.data.repository.ChatRepository
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.ListenerRegistration
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -169,9 +169,9 @@ class ChatViewModel @Inject constructor(
         viewModelScope.launch {
             _isUploadingMedia.value = true
             try {
-                val bytes = com.example.ripplechat.app.util.CloudinaryUploadHelper.uriToImageBytes(uri = uri, contentResolver = context.contentResolver)
+                val bytes = com.example.ripplechat.core.data.util.CloudinaryUploadHelper.uriToImageBytes(uri = uri, contentResolver = context.contentResolver)
                 if (bytes != null) {
-                    val url = com.example.ripplechat.app.util.CloudinaryUploadHelper.uploadImage(bytes, "group_icons/${chatId}_${System.currentTimeMillis()}")
+                    val url = com.example.ripplechat.core.data.util.CloudinaryUploadHelper.uploadImage(bytes, "group_icons/${chatId}_${System.currentTimeMillis()}")
                     if (url != null) {
                         val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
                         participants.forEach { pUid ->

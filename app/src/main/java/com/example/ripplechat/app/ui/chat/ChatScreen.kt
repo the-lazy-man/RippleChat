@@ -9,6 +9,8 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -67,9 +69,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.material.icons.filled.ChatBubbleOutline
+import com.example.ripplechat.core.ui.components.EmptyState
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
-import com.example.ripplechat.app.data.model.ChatMessage
+import com.example.ripplechat.core.domain.model.ChatMessage
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -84,15 +89,15 @@ fun ChatScreen(
     viewModel: ChatViewModel = hiltViewModel()
 ) {
     val ctx = LocalContext.current
-    val messages by viewModel.messages.collectAsState()
-    val typing by viewModel.otherTyping.collectAsState()
-    val peerOnline by viewModel.peerOnline.collectAsState()
-    val peerLastSeen by viewModel.peerLastSeen.collectAsState()
-    val isDeleting by viewModel.isDeletingMessage.collectAsState()
-    val isUploading by viewModel.isUploadingMedia.collectAsState()
-    val uploadError by viewModel.uploadError.collectAsState()
-    val chatMetadata by viewModel.chatMetadata.collectAsState()
-    val participantNames by viewModel.participantNames.collectAsState()
+    val messages by viewModel.messages.collectAsStateWithLifecycle()
+    val typing by viewModel.otherTyping.collectAsStateWithLifecycle()
+    val peerOnline by viewModel.peerOnline.collectAsStateWithLifecycle()
+    val peerLastSeen by viewModel.peerLastSeen.collectAsStateWithLifecycle()
+    val isDeleting by viewModel.isDeletingMessage.collectAsStateWithLifecycle()
+    val isUploading by viewModel.isUploadingMedia.collectAsStateWithLifecycle()
+    val uploadError by viewModel.uploadError.collectAsStateWithLifecycle()
+    val chatMetadata by viewModel.chatMetadata.collectAsStateWithLifecycle()
+    val participantNames by viewModel.participantNames.collectAsStateWithLifecycle()
     
     var showGroupInfoDialog by remember { mutableStateOf(false) }
     var showGroupMenu by remember { mutableStateOf(false) }
@@ -300,7 +305,7 @@ fun ChatScreen(
                         Text("Participants (${participants.size})", style = MaterialTheme.typography.titleMedium)
                         Spacer(modifier = Modifier.height(8.dp))
                         LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 200.dp)) {
-                            items(participants) { uid ->
+                            items(participants, key = { it }) { uid ->
                                 val displayName = participantNames[uid] ?: uid
                                 Row(
                                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -459,6 +464,14 @@ fun ChatScreen(
                 .padding(padding)
                 .fillMaxSize()
         ) {
+            if (messages.isEmpty() && !typing) {
+                EmptyState(
+                    icon = Icons.Default.ChatBubbleOutline,
+                    title = "No messages yet",
+                    subtitle = "Say hi 👋 and start the conversation.",
+                    modifier = Modifier.weight(1f)
+                )
+            } else {
             LazyColumn(
                 state = listState,
                 modifier = Modifier
@@ -469,6 +482,8 @@ fun ChatScreen(
                 items(messages, key = { it.messageId }) { msg ->
                     val isMine = msg.senderId == myUid
                     val isGroup = peerUid == "group"
+                    // animateItem() gives newly sent/received bubbles a fade + slide-in.
+                    Box(modifier = Modifier.fillMaxWidth().animateItem()) {
                     MessageRow(
                         message = msg,
                         isMine = isMine,
@@ -503,7 +518,16 @@ fun ChatScreen(
                             viewModel.deleteExistingMessage(msg.messageId)
                         }
                     )
+                    }
                 }
+
+                // Animated typing indicator as a trailing bubble
+                if (typing) {
+                    item(key = "typing_indicator") {
+                        TypingIndicator(modifier = Modifier.animateItem())
+                    }
+                }
+            }
             }
 
             // Input row
@@ -975,6 +999,48 @@ fun MediaPreviewDialog(
     )
 }
 
+// --- TYPING INDICATOR ---
+/** Animated three-dot "is typing" bubble, styled like an incoming message. */
+@Composable
+private fun TypingIndicator(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "typing")
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.Start
+    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.primary,
+            shape = RoundedCornerShape(topStart = 4.dp, topEnd = 16.dp, bottomStart = 16.dp, bottomEnd = 16.dp)
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                repeat(3) { i ->
+                    val alpha by transition.animateFloat(
+                        initialValue = 0.3f,
+                        targetValue = 1f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(600, delayMillis = i * 150, easing = LinearEasing),
+                            repeatMode = RepeatMode.Reverse
+                        ),
+                        label = "dot$i"
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = alpha))
+                    )
+                }
+            }
+        }
+    }
+}
+
 // --- MESSAGE ROW ---
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -1016,8 +1082,9 @@ fun MessageRow(
                 .widthIn(min = 80.dp, max = 280.dp)
                 .combinedClickable(
                     onClick = {
-                        if (isMediaMessage && message.mediaUrl != null) {
-                            onImageClick(message.mediaUrl, message.mediaType ?: "image")
+                        val url = message.mediaUrl
+                        if (isMediaMessage && url != null) {
+                            onImageClick(url, message.mediaType ?: "image")
                         }
                     },
                     onLongClick = { showMenu = true }
@@ -1037,11 +1104,12 @@ fun MessageRow(
                     )
                 }
 
-                if (isMediaMessage && message.mediaUrl != null) {
-                    val displayUrl = if (message.mediaType == "video" && message.mediaUrl.contains("cloudinary")) {
-                        message.mediaUrl.substringBeforeLast(".") + ".jpg"
+                val mediaUrl = message.mediaUrl
+                if (isMediaMessage && mediaUrl != null) {
+                    val displayUrl = if (message.mediaType == "video" && mediaUrl.contains("cloudinary")) {
+                        mediaUrl.substringBeforeLast(".") + ".jpg"
                     } else {
-                        message.mediaUrl
+                        mediaUrl
                     }
 
                     if (message.mediaType == "raw") {
@@ -1074,7 +1142,7 @@ fun MessageRow(
                     } else if (message.mediaType == "audio") {
                         AudioPlayerBubble(message = message)
                     } else if (message.mediaType == "location") {
-                        val coords = message.mediaUrl.split(",")
+                        val coords = mediaUrl.split(",")
                         if (coords.size == 2) {
                             val lat = coords[0].trim()
                             val lng = coords[1].trim()
@@ -1087,7 +1155,7 @@ fun MessageRow(
                                     .size(200.dp, 150.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .clickable {
-                                        onImageClick(message.mediaUrl, "location")
+                                        onImageClick(mediaUrl, "location")
                                     },
                                 contentAlignment = Alignment.Center
                             ) {

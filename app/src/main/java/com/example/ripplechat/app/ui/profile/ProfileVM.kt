@@ -1,4 +1,4 @@
-package com.example.ripplechat.profile
+package com.example.ripplechat.app.ui.profile
 
 import android.content.ContentResolver
 import android.graphics.Bitmap

@@ -1,20 +1,39 @@
+package com.example.ripplechat.app.ui.screens.auth
+import com.example.ripplechat.navigation.Destination
+
 import android.widget.Toast
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.example.ripplechat.app.ui.auth.AuthState
-import com.example.ripplechat.app.ui.auth.AuthViewModel
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
+import com.example.ripplechat.core.ui.components.RipplePrimaryButton
+import com.example.ripplechat.core.ui.components.RippleTextField
 
 @Composable
 fun LoginScreen(navController: NavController, viewModel: AuthViewModel = hiltViewModel()) {
@@ -23,15 +42,13 @@ fun LoginScreen(navController: NavController, viewModel: AuthViewModel = hiltVie
 
     var username by remember { mutableStateOf("") }
     var pass by remember { mutableStateOf("") }
-    var passVisible by remember { mutableStateOf(false) }
+    var rememberMe by remember { mutableStateOf(true) }
 
-    // Validation states
     var usernameError by remember { mutableStateOf<String?>(null) }
     var passwordError by remember { mutableStateOf<String?>(null) }
 
     val savedCreds by viewModel.savedCredentials.collectAsState(initial = null)
 
-    // Load saved credentials
     LaunchedEffect(savedCreds) {
         savedCreds?.let { (savedUsername, savedPass) ->
             if (!savedUsername.isNullOrBlank()) username = savedUsername
@@ -39,15 +56,13 @@ fun LoginScreen(navController: NavController, viewModel: AuthViewModel = hiltVie
         }
     }
 
-    // Real-time validation
     LaunchedEffect(username) {
         usernameError = when {
-            username.isBlank() -> null // Don't show error for empty field until user tries to submit
+            username.isBlank() -> null
             username.length < 2 -> "Username must be at least 2 characters"
             else -> null
         }
     }
-
     LaunchedEffect(pass) {
         passwordError = when {
             pass.isBlank() -> null
@@ -56,13 +71,12 @@ fun LoginScreen(navController: NavController, viewModel: AuthViewModel = hiltVie
         }
     }
 
-    // Handle auth state changes
     LaunchedEffect(state) {
         when (state) {
             is AuthState.Success -> {
                 Toast.makeText(context, "Login successful!", Toast.LENGTH_SHORT).show()
-                navController.navigate("dashboard") {
-                    popUpTo("login") { inclusive = true }
+                navController.navigate(Destination.Dashboard.route) {
+                    popUpTo(Destination.Login.route) { inclusive = true }
                 }
                 viewModel.clearLoginState()
             }
@@ -74,118 +88,80 @@ fun LoginScreen(navController: NavController, viewModel: AuthViewModel = hiltVie
         }
     }
 
-    // Check if form is valid
-    val isFormValid = username.isNotBlank() &&
-            pass.isNotBlank() &&
-            usernameError == null &&
-            passwordError == null
+    val isFormValid = username.isNotBlank() && pass.isNotBlank() &&
+            usernameError == null && passwordError == null
 
     Column(
         Modifier
             .fillMaxSize()
-            .padding(24.dp),
+            .verticalScroll(rememberScrollState())
+            .systemBarsPadding()
+            .imePadding()
+            .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text("RippleChat", style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(48.dp))
+        AuthHeader(
+            title = "Welcome back",
+            subtitle = "Sign in to keep the conversation going"
+        )
+        Spacer(Modifier.height(32.dp))
 
-        // Username Field
-        OutlinedTextField(
+        RippleTextField(
             value = username,
             onValueChange = { username = it },
-            label = { Text("Username") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-            isError = usernameError != null,
-            supportingText = usernameError?.let {
-                { Text(it, color = MaterialTheme.colorScheme.error) }
-            },
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedLabelColor = MaterialTheme.colorScheme.primary,
-                unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                cursorColor = MaterialTheme.colorScheme.primary
-            )
+            label = "Username",
+            errorText = usernameError
         )
-
         Spacer(Modifier.height(12.dp))
 
-        // Password Field
-        OutlinedTextField(
+        RippleTextField(
             value = pass,
             onValueChange = { pass = it },
-            label = { Text("Password") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-            isError = passwordError != null,
-            supportingText = passwordError?.let {
-                { Text(it, color = MaterialTheme.colorScheme.error) }
-            },
-            visualTransformation = if (passVisible) VisualTransformation.None else PasswordVisualTransformation(),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedLabelColor = MaterialTheme.colorScheme.primary,
-                unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                cursorColor = MaterialTheme.colorScheme.primary
-            ),
-            trailingIcon = {
-                IconButton(onClick = { passVisible = !passVisible }) {
-                    Icon(
-                        if (passVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                        contentDescription = if (passVisible) "Hide password" else "Show password"
-                    )
-                }
-            }
+            label = "Password",
+            isPassword = true,
+            keyboardType = KeyboardType.Password,
+            errorText = passwordError
         )
 
-        Spacer(Modifier.height(20.dp))
-
-        // Login Button
-        Button(
-            onClick = {
-                if (isFormValid) {
-                    viewModel.login(username.trim(), pass.trim())
-                }
-            },
+        // Remember me + forgot password row
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            enabled = state != AuthState.Loading && isFormValid
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            if (state == AuthState.Loading) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text("Logging in...")
-                }
-            } else {
-                Text("Login")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = rememberMe, onCheckedChange = { rememberMe = it })
+                Text("Remember me", style = MaterialTheme.typography.bodyMedium)
+            }
+            TextButton(onClick = {
+                Toast.makeText(context, "Password reset is coming soon", Toast.LENGTH_SHORT).show()
+            }) {
+                Text("Forgot password?")
             }
         }
 
-        // Show form validation message
-        if (!isFormValid && (username.isNotBlank() || pass.isNotBlank())) {
-            Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(8.dp))
+
+        RipplePrimaryButton(
+            text = "Log in",
+            onClick = { if (isFormValid) viewModel.login(username.trim(), pass.trim()) },
+            enabled = isFormValid,
+            loading = state == AuthState.Loading
+        )
+
+        Spacer(Modifier.height(16.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = when {
-                    username.isBlank() -> "Please enter your username"
-                    pass.isBlank() -> "Please enter your password"
-                    else -> "Please fix the errors above"
-                },
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall
+                "Don't have an account?",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            TextButton(onClick = { navController.navigate(Destination.Signup.route) }) {
+                Text("Create one")
+            }
         }
-
-        Spacer(Modifier.height(12.dp))
-
-        TextButton(onClick = { navController.navigate("signup") }) {
-            Text("Create an account")
-        }
+        Spacer(Modifier.height(24.dp))
     }
 }

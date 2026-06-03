@@ -23,8 +23,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
-import com.example.ripplechat.app.data.model.MediaType
-import com.example.ripplechat.app.data.model.Status
+import com.example.ripplechat.core.domain.model.MediaType
+import com.example.ripplechat.core.domain.model.Status
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import android.widget.VideoView
@@ -257,7 +257,7 @@ private fun OthersStatusContent(status: Status, isPaused: Boolean = false) {
                 // Caption overlay
                 if (!status.caption.isNullOrBlank()) {
                     Text(
-                        text = status.caption,
+                        text = status.caption.orEmpty(),
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()

@@ -26,8 +26,8 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
-import com.example.ripplechat.app.data.model.MediaType
-import com.example.ripplechat.app.data.model.Status
+import com.example.ripplechat.core.domain.model.MediaType
+import com.example.ripplechat.core.domain.model.Status
 import java.text.SimpleDateFormat
 import java.util.*
 import kotlinx.coroutines.delay
@@ -277,7 +277,7 @@ private fun StatusContentView(status: Status) {
                 // Caption overlay
                 if (!status.caption.isNullOrBlank()) {
                     Text(
-                        text = status.caption,
+                        text = status.caption.orEmpty(),
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
