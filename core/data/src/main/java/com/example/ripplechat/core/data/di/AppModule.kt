@@ -14,6 +14,20 @@ import com.example.ripplechat.core.data.AuthPreferences
 import com.example.ripplechat.core.data.local.AppDatabase
 import com.example.ripplechat.core.data.local.MIGRATION_1_2
 import com.example.ripplechat.core.data.repository.ChatRepository
+import com.example.ripplechat.core.data.repository.UserDirectoryRepositoryImpl
+import com.example.ripplechat.core.data.repository.StatusRepositoryImpl
+import com.example.ripplechat.core.data.repository.ProfileRepositoryImpl
+import com.example.ripplechat.core.data.repository.AuthRepositoryImpl
+import com.example.ripplechat.core.data.local.NotificationPreferences
+import com.example.ripplechat.core.common.dispatcher.DefaultDispatcherProvider
+import com.example.ripplechat.core.common.dispatcher.DispatcherProvider
+import com.example.ripplechat.core.domain.repository.ChatListRepository
+import com.example.ripplechat.core.domain.repository.MessageRepository
+import com.example.ripplechat.core.domain.repository.MutePreferencesRepository
+import com.example.ripplechat.core.domain.repository.AuthRepository
+import com.example.ripplechat.core.domain.repository.ProfileRepository
+import com.example.ripplechat.core.domain.repository.StatusRepository
+import com.example.ripplechat.core.domain.repository.UserDirectoryRepository
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import dagger.Module
@@ -95,10 +109,36 @@ object AppModule {
     @Provides
     fun provideMessageDao(db: AppDatabase): MessageDao = db.messageDao()
 
-    @Provides
+    @Provides @Singleton
     fun provideChatRepository(firebaseSource: FirebaseSource, dao: MessageDao, notificationService: NotificationService): ChatRepository =
         ChatRepository(
             firebaseSource, dao, notificationService)
+
+    // Domain seams: use cases depend on these interfaces, backed by the data impls.
+    @Provides
+    fun provideMessageRepository(impl: ChatRepository): MessageRepository = impl
+
+    @Provides
+    fun provideChatListRepository(impl: ChatRepository): ChatListRepository = impl
+
+    @Provides
+    fun provideUserDirectoryRepository(impl: UserDirectoryRepositoryImpl): UserDirectoryRepository = impl
+
+    @Provides
+    fun provideMutePreferencesRepository(impl: NotificationPreferences): MutePreferencesRepository = impl
+
+    @Provides
+    fun provideStatusRepository(impl: StatusRepositoryImpl): StatusRepository = impl
+
+    @Provides
+    fun provideProfileRepository(impl: ProfileRepositoryImpl): ProfileRepository = impl
+
+    @Provides
+    fun provideAuthRepository(impl: AuthRepositoryImpl): AuthRepository = impl
+
+    // Production dispatchers for use cases / ViewModels (swap for a test provider in unit tests).
+    @Provides @Singleton
+    fun provideDispatcherProvider(): DispatcherProvider = DefaultDispatcherProvider()
 
     @Provides
     @Singleton

@@ -6,7 +6,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.util.Log
+import com.example.ripplechat.core.common.log.AppLogger
 import androidx.core.app.NotificationCompat
 import com.example.ripplechat.MainActivity
 import com.example.ripplechat.R
@@ -43,7 +43,7 @@ class ChatFirebaseService(): FirebaseMessagingService() {
 
     override fun onNewToken(token: String) {
         super.onNewToken(token)
-        Log.d("ChatFirebaseService", "New token: $token")
+        AppLogger.d("ChatFirebaseService", "New token: $token")
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
         FirebaseFirestore.getInstance()
             .collection("users")
@@ -65,7 +65,7 @@ class ChatFirebaseService(): FirebaseMessagingService() {
             val mutedUsers = preferences.mutedUsersFlow.first()
 
             if (mutedUsers.contains(senderId)) {
-                Log.d("ChatFirebaseService", "Muted user → No notification: $senderId")
+                AppLogger.d("ChatFirebaseService", "Muted user → No notification: $senderId")
                 return@launch
             }
 

@@ -62,6 +62,11 @@ dependencies {
     implementation(project(":core:domain"))
     implementation(project(":core:data"))
     implementation(project(":core:ui"))
+    implementation(project(":feature:auth"))
+    implementation(project(":feature:chat"))
+    implementation(project(":feature:status"))
+    implementation(project(":feature:profile"))
+    implementation(project(":feature:dashboard"))
 
     // ... (Your existing Firebase and core KTX dependencies)
     implementation("com.google.firebase:firebase-analytics")

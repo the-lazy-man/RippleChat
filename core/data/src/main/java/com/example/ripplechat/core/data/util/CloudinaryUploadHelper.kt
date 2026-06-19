@@ -4,7 +4,7 @@ import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
-import android.util.Log
+import com.example.ripplechat.core.common.log.AppLogger
 import com.cloudinary.android.MediaManager
 import com.cloudinary.android.callback.ErrorInfo
 import com.cloudinary.android.callback.UploadCallback
@@ -162,18 +162,18 @@ object CloudinaryUploadHelper {
             .option("upload_preset", uploadPreset)
             .callback(object : UploadCallback {
                 override fun onStart(requestId: String?) {
-                    Log.d("CloudinaryUpload", "Upload started: $requestId")
+                    AppLogger.d("CloudinaryUpload", "Upload started: $requestId")
                 }
 
                 override fun onProgress(requestId: String?, bytes: Long, totalBytes: Long) {
                     val percent = (bytes * 100 / totalBytes)
-                    Log.d("CloudinaryUpload", "Progress: $percent%")
+                    AppLogger.d("CloudinaryUpload", "Progress: $percent%")
                 }
 
                 override fun onSuccess(requestId: String?, resultData: MutableMap<Any?, Any?>?) {
                     val url = resultData?.get("secure_url") as? String
                     if (url != null) {
-                        Log.d("CloudinaryUpload", "Upload successful: $url")
+                        AppLogger.d("CloudinaryUpload", "Upload successful: $url")
                         continuation.resume(url)
                     } else {
                         continuation.resumeWithException(Exception("No URL returned from Cloudinary"))
@@ -181,14 +181,14 @@ object CloudinaryUploadHelper {
                 }
 
                 override fun onError(requestId: String?, error: ErrorInfo?) {
-                    Log.e("CloudinaryUpload", "Upload failed: ${error?.description}")
+                    AppLogger.e("CloudinaryUpload", "Upload failed: ${error?.description}")
                     continuation.resumeWithException(
                         Exception(error?.description ?: "Cloudinary upload failed")
                     )
                 }
 
                 override fun onReschedule(requestId: String?, error: ErrorInfo?) {
-                    Log.w("CloudinaryUpload", "Upload rescheduled: ${error?.description}")
+                    AppLogger.w("CloudinaryUpload", "Upload rescheduled: ${error?.description}")
                 }
             })
             .dispatch()

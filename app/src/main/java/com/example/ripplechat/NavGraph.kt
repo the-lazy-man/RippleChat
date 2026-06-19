@@ -8,19 +8,19 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import com.google.firebase.auth.FirebaseAuth
 import androidx.compose.runtime.LaunchedEffect
-import com.example.ripplechat.app.ui.screens.auth.LoginScreen
+import com.example.ripplechat.feature.auth.LoginScreen
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navigation
-import com.example.ripplechat.app.ui.screens.auth.SignupScreen
+import com.example.ripplechat.feature.auth.SignupScreen
 import com.example.ripplechat.app.ui.screens.splash.SplashScreen
-import com.example.ripplechat.app.ui.chat.ChatScreen
-import com.example.ripplechat.app.ui.screens.dashboard.DashboardScreen
-import com.example.ripplechat.app.ui.status.MyStatusViewerScreen
-import com.example.ripplechat.app.ui.status.OthersStatusViewerScreen
-import com.example.ripplechat.navigation.Destination
+import com.example.ripplechat.feature.chat.ChatScreen
+import com.example.ripplechat.feature.dashboard.DashboardScreen
+import com.example.ripplechat.feature.status.MyStatusViewerScreen
+import com.example.ripplechat.feature.status.OthersStatusViewerScreen
+import com.example.ripplechat.core.common.navigation.Destination
 
 /**
  * Single navigation host for the whole app.

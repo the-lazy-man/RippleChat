@@ -2,6 +2,7 @@ package com.example.ripplechat.core.domain.usecase
 
 import com.example.ripplechat.core.common.dispatcher.DispatcherProvider
 import com.example.ripplechat.core.common.result.DataResult
+import com.example.ripplechat.core.common.result.toUserMessage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOn
@@ -22,7 +23,7 @@ abstract class FlowUseCase<in P, R>(private val dispatchers: DispatcherProvider)
     operator fun invoke(params: P): Flow<DataResult<R>> =
         execute(params)
             .map<R, DataResult<R>> { DataResult.Success(it) }
-            .catch { e -> emit(DataResult.Error(e.message ?: "Something went wrong", e)) }
+            .catch { e -> emit(DataResult.Error(e.toUserMessage(), e)) }
             .flowOn(dispatchers.io)
 
     /** Implement the actual stream here; collected on [DispatcherProvider.io]. */
