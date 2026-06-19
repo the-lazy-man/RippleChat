@@ -47,6 +47,17 @@
                 android:value="false" />
         </activity>
 
+        <!-- Shares exported chat PDFs (and other cached files) as content:// URIs. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <service
             android:name=".app.ChatFirebaseService"
             android:exported="false">

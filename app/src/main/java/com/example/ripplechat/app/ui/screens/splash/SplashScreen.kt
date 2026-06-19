@@ -1,5 +1,5 @@
 package com.example.ripplechat.app.ui.screens.splash
-import com.example.ripplechat.navigation.Destination
+import com.example.ripplechat.core.common.navigation.Destination
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*

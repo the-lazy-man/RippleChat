@@ -1,5 +1,5 @@
 package com.example.ripplechat
-import com.example.ripplechat.navigation.Destination
+import com.example.ripplechat.core.common.navigation.Destination
 
 import android.Manifest
 import android.content.Intent

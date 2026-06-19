@@ -31,6 +31,8 @@ android {
 dependencies {
     api(project(":core:common"))
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+    // Constructor injection (@Inject) on use cases; Hilt in :app generates the factories.
+    implementation("javax.inject:javax.inject:1")
 
     testImplementation(libs.junit)
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3")

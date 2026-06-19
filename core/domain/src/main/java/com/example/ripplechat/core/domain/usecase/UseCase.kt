@@ -2,6 +2,7 @@ package com.example.ripplechat.core.domain.usecase
 
 import com.example.ripplechat.core.common.dispatcher.DispatcherProvider
 import com.example.ripplechat.core.common.result.DataResult
+import com.example.ripplechat.core.common.result.toUserMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 
@@ -27,7 +28,7 @@ abstract class UseCase<in P, R>(private val dispatchers: DispatcherProvider) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            DataResult.Error(e.message ?: "Something went wrong", e)
+            DataResult.Error(e.toUserMessage(), e)
         }
 
     /** Implement the actual work here; runs on [DispatcherProvider.io]. */

@@ -213,8 +213,11 @@
       <h2>Module &amp; package layout</h2>
       <p>The first refactor step normalised the package declarations so they match their folders (many were
       wrong — e.g. <code>AppModule</code> sat in <code>…app.data.model.di</code> and <code>DashboardVM</code>
-      in <code>…data.model.ui.theme.screens.home</code>). The next steps extract reusable Gradle modules.</p>
-      <h3>Target Gradle modules</h3>
+      in <code>…data.model.ui.theme.screens.home</code>). <b>Modularization is now complete</b> — all four
+      <code>:core</code> modules and all six <code>:feature</code> modules (auth, chat, status, profile,
+      dashboard, group) are extracted and the project compiles green end-to-end
+      (<code>:app:assembleDebug</code> ✓).</p>
+      <h3>Gradle modules</h3>
       <div class="tree"><span class="c"># Gradle module graph</span>
 :app                 <span class="c">— MainActivity, NavHost, theme wiring, Hilt app</span>
 :core
@@ -223,30 +226,40 @@
  ├─ :core:domain     <span class="new">— shared models, base UseCase / FlowUseCase  (created ✓)</span>
  └─ :core:data       <span class="new">— FirebaseSource, Retrofit, Cloudinary, Room, Hilt AppModule  (created ✓)</span>
 :feature
- ├─ :feature:auth    ├─ :feature:dashboard  ├─ :feature:chat
- ├─ :feature:status  ├─ :feature:profile    └─ :feature:group
+ ├─ :feature:auth    <span class="new">— LoginScreen, SignupScreen, AuthHeader/PasswordStrengthMeter, AuthViewModel  (extracted ✓)</span>
+ ├─ :feature:chat    <span class="new">— ChatScreen (+ media/location/audio viewers), ChatViewModel; owns Geoapify BuildConfig key  (extracted ✓)</span>
+ ├─ :feature:status  <span class="new">— StatusScreen, StatusVM, status viewers + upload dialog  (extracted ✓)</span>
+ ├─ :feature:profile <span class="new">— ProfileScreen (QR pager + scanner), ProfileVM  (extracted ✓)</span>
+ ├─ :feature:dashboard <span class="new">— DashboardScreen (3-tab pager), DashBoardVM, AI assistant; hosts the New-Group sheet; depends on :feature:status + :feature:profile + :feature:group  (extracted ✓)</span>
+ └─ :feature:group   <span class="new">— NewGroupSheet (group-create ModalBottomSheet); decoupled from any VM — takes a contacts list  (extracted ✓)</span>
       </div>
+      <p class="muted" style="margin-top:6px">All six feature modules are now extracted. <code>:feature:group</code> now exists as its own module (matching the original target layout): the New-Group sheet was lifted out of <code>:feature:dashboard</code>. Group <em>messaging</em> still lives in <code>:feature:chat</code> (it shares the chat screen/VM); <code>:feature:group</code> owns only group <em>creation</em>.</p>
       <p class="muted" style="margin-top:14px">Each feature is split into <code>model / domain (use cases +
       repo interfaces) / data (impls + mappers) / presentation (ViewModel + UiState + events) / ui
       (composables)</code>.</p>
-      <h3>Current package tree (<code>:app</code>)</h3>
-      <div class="tree">com.example.ripplechat
+      <h3>Current module layout</h3>
+      <p class="muted">After the extractions, <code>:app</code> is now a thin shell — just the host Activity, nav graph,
+      splash, FCM service, the Hilt application, and the background workers. Everything else lives in <code>:core:*</code>
+      and <code>:feature:*</code>.</p>
+      <div class="tree">:app  com.example.ripplechat
  ├─ MainActivity · NavGraph
  ├─ app
  │   ├─ ApplicationClass        <span class="c">RippleChatApp (@HiltAndroidApp, Cloudinary init)</span>
- │   ├─ ChatFirebaseService     <span class="c">FCM receive + notifications</span>
- │   ├─ data
- │   │   ├─ firebase            <span class="c">FirebaseSource (Firestore facade)</span>
- │   │   ├─ local               <span class="c">Room db, DAO, workers, prefs</span>
- │   │   ├─ model               <span class="c">User, ChatMessage, ChatListItem, Status, remote (Retrofit)</span>
- │   │   ├─ repository          <span class="c">ChatRepository, UserRepository</span>
- │   │   └─ AuthPreferences
- │   ├─ di                      <span class="c">AppModule (Hilt), NetworkModule, EntryPoints</span>
- │   ├─ ui
- │   │   ├─ chat · profile · status · theme
- │   │   └─ screens/{auth,dashboard,splash}
- │   └─ util                    <span class="c">CloudinaryUploadHelper</span>
- └─ core:common                 <span class="new">UiState · DataResult · DispatcherProvider</span>
+ │   ├─ firebaseChatService     <span class="c">ChatFirebaseService — FCM receive + notifications</span>
+ │   ├─ data/local              <span class="c">DeleteMessageWorker, PresenceWorker</span>
+ │   └─ ui/screens/splash       <span class="c">SplashScreen + ViewModel</span>
+ │
+ ├─ :core:common  <span class="c">Destination (navigation) · UiState · DataResult · DispatcherProvider</span>
+ ├─ :core:domain  <span class="c">models · UseCase / FlowUseCase</span>
+ ├─ :core:data    <span class="c">FirebaseSource · ChatRepository · UserRepository · Room · AppModule</span>
+ ├─ :core:ui      <span class="c">theme + design-system components (incl. FullScreenImageViewer)</span>
+ │
+ ├─ :feature:auth      <span class="new">Login · Signup · AuthViewModel</span>
+ ├─ :feature:chat      <span class="new">ChatScreen (+ viewers, export, info menu) · ChatViewModel</span>
+ ├─ :feature:status    <span class="new">StatusScreen · viewers · upload · StatusVM</span>
+ ├─ :feature:profile   <span class="new">ProfileScreen (QR pager) · ProfileViewModel</span>
+ ├─ :feature:dashboard <span class="new">DashboardScreen · DashBoardVM · AI assistant (hosts New-Group sheet)</span>
+ └─ :feature:group     <span class="new">NewGroupSheet (group-create bottom sheet)</span>
       </div>
     </section>
 
@@ -282,18 +295,24 @@ interface DispatcherProvider { val default; val io; val main }</code></pre>
     <!-- IMPLEMENTED -->
     <section id="implemented">
       <h2>What's implemented (refactor to date)</h2>
-      <p>Everything below is implemented locally and compiles (<code>:app:compileDebugKotlin</code> green).
+      <p>Everything below is implemented locally and builds from a clean state (<code>:app:assembleDebug</code> green).
       The backend and Firebase data model are unchanged. This is the map of where each piece now lives.</p>
 
       <h3>Module contents</h3>
       <table>
         <thead><tr><th>Module</th><th>Contains</th><th>Depends on</th></tr></thead>
         <tbody>
-          <tr><td><code>:core:common</code></td><td><code>UiState</code>, <code>DataResult</code> (+ map/onSuccess/onError), <code>DispatcherProvider</code></td><td>coroutines</td></tr>
-          <tr><td><code>:core:domain</code></td><td>models (<code>User</code>, <code>ChatMessage</code>, <code>ChatListItem</code>, <code>Status</code>/<code>MediaType</code>), base <code>UseCase</code> &amp; <code>FlowUseCase</code></td><td><code>:core:common</code></td></tr>
-          <tr><td><code>:core:data</code></td><td><code>FirebaseSource</code>, <code>ChatRepository</code>, <code>UserRepository</code>, Room (<code>AppDatabase</code>, <code>MIGRATION_1_2</code>, <code>MessageDao</code>), <code>NotificationPreferences</code>, <code>AuthPreferences</code>, <code>remote</code> (<code>NotificationService</code>/<code>FcmRequest</code>), <code>CloudinaryUploadHelper</code>, Hilt <code>AppModule</code> + <code>ChatRepositoryEntryPoint</code></td><td><code>:core:domain</code></td></tr>
+          <tr><td><code>:core:common</code></td><td><code>UiState</code>, <code>DataResult</code> (+ map/onSuccess/onError/getOrNull), <code>DispatcherProvider</code>, <code>Throwable.toUserMessage()</code> (one-place error mapping), <code>AppLogger</code> (log wrapper), <code>UiEvent</code> + <code>EventEmitter</code> (one-shot effects)</td><td>coroutines</td></tr>
+          <tr><td><code>:core:domain</code></td><td>models (<code>User</code>, <code>ChatMessage</code>, <code>ChatListItem</code>, <code>Status</code>/<code>MediaType</code>, <code>PresenceState</code>), base <code>UseCase</code>/<code>FlowUseCase</code>, the <b>repository interfaces</b> (<code>MessageRepository</code>, <code>ChatListRepository</code>, <code>UserDirectoryRepository</code>, <code>MutePreferencesRepository</code>, <code>StatusRepository</code>, <code>ProfileRepository</code>, <code>AuthRepository</code>) and the <b>use cases</b> for every feature (<code>usecase/{chat, dashboard, status, profile, auth}</code>)</td><td><code>:core:common</code></td></tr>
+          <tr><td><code>:core:data</code></td><td><code>FirebaseSource</code>, <code>ChatRepository</code>, <code>UserRepository</code>, Room (<code>AppDatabase</code>, <code>MIGRATION_1_2</code>, <code>MessageDao</code>), <code>NotificationPreferences</code>, <code>AuthPreferences</code>, <code>remote</code> (<code>NotificationService</code>/<code>FcmRequest</code>), <code>CloudinaryUploadHelper</code>, Hilt <code>AppModule</code> (now also binds <code>MessageRepository</code> → <code>ChatRepository</code> and provides <code>DispatcherProvider</code>) + <code>ChatRepositoryEntryPoint</code>. <code>ChatRepository</code> implements <code>MessageRepository</code> + <code>ChatListRepository</code>; dedicated <code>StatusRepositoryImpl</code>, <code>ProfileRepositoryImpl</code>, <code>UserDirectoryRepositoryImpl</code>, <code>AuthRepositoryImpl</code>; <code>NotificationPreferences</code> implements <code>MutePreferencesRepository</code>. All realtime listeners are exposed as cold <code>Flow</code>s (<code>callbackFlow</code>/<code>channelFlow</code>) so no Firebase types leak upward</td><td><code>:core:domain</code></td></tr>
           <tr><td><code>:core:ui</code></td><td>theme (Color/Typography/Shape/Spacing, <code>RippleChatTheme</code>) + components</td><td>Compose, Coil</td></tr>
-          <tr><td><code>:app</code></td><td><code>MainActivity</code>, <code>NavGraph</code> + <code>Destination</code>, <code>ChatFirebaseService</code>, workers, feature screens &amp; ViewModels</td><td>all <code>:core</code></td></tr>
+          <tr><td><code>:feature:auth</code></td><td><code>LoginScreen</code>, <code>SignupScreen</code>, <code>AuthHeader</code>/<code>PasswordStrengthMeter</code>, <code>AuthViewModel</code> (+ <code>AuthState</code>; <b>depends only on auth use cases</b> — login/signup orchestration lives behind <code>AuthRepository</code>)</td><td><code>:core:common</code>, <code>:core:data</code>, <code>:core:ui</code></td></tr>
+          <tr><td><code>:feature:chat</code></td><td><code>ChatScreen</code> (message rows, attachment sheet, full-screen image/video/location viewers, audio bubble), <code>ChatViewModel</code> (<b>depends only on chat use cases</b> — no repository/Firebase; transient errors surface as <code>UiEvent</code>s shown in a snackbar); owns its <code>BuildConfig.GEOAPIFY_API_KEY</code></td><td><code>:core:common</code>, <code>:core:domain</code>, <code>:core:data</code>, <code>:core:ui</code></td></tr>
+          <tr><td><code>:feature:status</code></td><td><code>StatusScreen</code>, <code>StatusVM</code> (<b>depends only on status use cases</b> — no repository/Firebase), <code>StatusViewerScreen</code>/<code>MyStatusViewerScreen</code>/<code>OthersStatusViewerScreen</code>, <code>StatusUploadDialog</code></td><td><code>:core:common</code>, <code>:core:domain</code>, <code>:core:data</code>, <code>:core:ui</code></td></tr>
+          <tr><td><code>:feature:profile</code></td><td><code>ProfileScreen</code> (icon actions, My-QR/Scan pager, <code>generateQrCode</code>), <code>ProfileViewModel</code> (<b>depends only on profile use cases</b> — no Firestore; Cloudinary upload stays as framework integration)</td><td><code>:core:*</code> + ZXing, Cloudinary, Firebase Storage</td></tr>
+          <tr><td><code>:feature:dashboard</code></td><td><code>DashboardScreen</code> (3-tab pager + chat list/search), <code>DashBoardVM</code> (<b>depends only on dashboard use cases</b> — no repository/Firebase), <code>AiAssistantDialog</code>/<code>AiViewModel</code>; hosts the New-Group sheet (passes it the filtered contacts list)</td><td><code>:core:*</code>, <code>:feature:status</code>, <code>:feature:profile</code>, <code>:feature:group</code> + ZXing, OkHttp</td></tr>
+          <tr><td><code>:feature:group</code></td><td><code>NewGroupSheet</code> — group-create <code>ModalBottomSheet</code>: pick participants, optional Cloudinary icon upload, writes group metadata into every member's <code>chats</code> doc. Decoupled from <code>DashBoardVM</code> (takes <code>contacts: List&lt;ChatListItem&gt;</code>), so it carries no Hilt/DI of its own</td><td><code>:core:common</code>, <code>:core:domain</code>, <code>:core:data</code>, <code>:core:ui</code> + Firebase, Coil</td></tr>
+          <tr><td><code>:app</code></td><td><code>MainActivity</code>, <code>NavGraph</code>, <code>SplashScreen</code>, <code>ChatFirebaseService</code>, <code>RippleChatApp</code>, workers</td><td>all <code>:core</code> + all <code>:feature:*</code></td></tr>
         </tbody>
       </table>
 
@@ -301,15 +320,16 @@ interface DispatcherProvider { val default; val io; val main }</code></pre>
       <div class="tags">
         <span class="tag">RippleTopBar</span><span class="tag">RippleTextField</span><span class="tag">RipplePrimaryButton</span>
         <span class="tag">Avatar</span><span class="tag">EmptyState</span><span class="tag">LoadingState</span><span class="tag">ErrorState</span>
-        <span class="tag">shimmerBrush / SkeletonBlock</span><span class="tag">ChatBubble</span>
+        <span class="tag">shimmerBrush / SkeletonBlock</span><span class="tag">ChatBubble</span><span class="tag">FullScreenImageViewer</span>
         <span class="tag">spacing 4/8/12/16/24</span><span class="tag">light/dark/dynamic</span>
       </div>
 
       <h3>Key patterns</h3>
       <div class="grid g3">
         <div class="card"><h4>State &amp; result</h4><p>One immutable <code>UiState</code> per screen; <code>DataResult</code> carries user-presentable copy from data → VM.</p></div>
-        <div class="card"><h4>Use cases</h4><p><code>UseCase</code>/<code>FlowUseCase</code> run on the injected <code>DispatcherProvider.io</code> and map exceptions to <code>DataResult.Error</code> in one place.</p></div>
-        <div class="card"><h4>Type-safe routes</h4><p>Sealed <code>Destination</code> with <code>create(...)</code> builders + <code>ARG_*</code>; auth lives in a nested graph; deep links preserved.</p></div>
+        <div class="card"><h4>Use cases</h4><p><code>UseCase</code>/<code>FlowUseCase</code> run on the injected <code>DispatcherProvider.io</code> and wrap failures in <code>DataResult.Error</code>, mapping the raw throwable to user-facing copy via <code>Throwable.toUserMessage()</code> in <b>one place</b> (covers Firestore/Auth/network without leaking SDK types).</p></div>
+        <div class="card"><h4>One-shot effects</h4><p>Transient outcomes are emitted as <code>UiEvent</code>s through an <code>EventEmitter</code> channel (chat) or shown via a per-screen <code>SnackbarHostState</code>. <b>No raw <code>Toast</code> or <code>android.util.Log</code> remains</b> anywhere — every transient message is a Material 3 snackbar and all logging goes through <code>AppLogger</code> (one seam, debug-strippable, ready to route to telemetry).</p></div>
+        <div class="card"><h4>Type-safe routes</h4><p>Sealed <code>Destination</code> (now in <code>:core:common</code> so every feature module can navigate without depending on <code>:app</code>) with <code>create(...)</code> builders + <code>ARG_*</code>; auth lives in a nested graph; deep links preserved.</p></div>
         <div class="card"><h4>Compose stability</h4><p><code>compose_stability.conf</code> marks domain models stable — fewer recompositions without coupling domain to Compose.</p></div>
         <div class="card"><h4>Cross-module Hilt</h4><p><code>@Module</code>/<code>@Inject</code> in <code>:core:data</code> aggregated by <code>@HiltAndroidApp</code> in <code>:app</code>.</p></div>
         <div class="card"><h4>Single host</h4><p>One <code>NavHost</code>; overlays (AI assistant, status upload, New Group, group info) are dialogs/sheets, not destinations.</p></div>
@@ -320,15 +340,20 @@ interface DispatcherProvider { val default; val io; val main }</code></pre>
         <span class="tag">pager beyondViewportPageCount=1</span><span class="tag">per-row collectors hoisted</span>
         <span class="tag">collectAsStateWithLifecycle</span><span class="tag">stable LazyColumn keys</span>
         <span class="tag">animateItem()</span><span class="tag">sized Coil / Avatar</span><span class="tag">models marked @stable</span>
-        <span class="tag">dead graphicsLayer removed</span>
+        <span class="tag">stable pager page keys</span><span class="tag">full-page alpha fade removed (no per-frame offscreen compositing → smooth swipe)</span>
       </div>
 
       <h3>Redesign</h3>
       <div class="grid g3">
         <div class="card"><div class="ic">🔐</div><h4>Auth reformation</h4><p>Branded onboarding header, design-system fields, password-strength meter, confirm-password, remember-me, edge-to-edge + imePadding.</p></div>
         <div class="card"><div class="ic">💀</div><h4>States</h4><p>Skeleton loader + empty (with CTA) on Dashboard; empty states on Status &amp; Chat.</p></div>
-        <div class="card"><div class="ic">🎞️</div><h4>Motion</h4><p>Tab fade-through (layer-phase), container-transform chat open, list <code>animateItem()</code>, bubble send + animated typing indicator.</p></div>
+        <div class="card"><div class="ic">🎞️</div><h4>Motion</h4><p>Smooth native pager slide between tabs (the old full-page alpha fade was removed — it composited each page offscreen every frame and caused swipe jank), container-transform chat open, list <code>animateItem()</code>, bubble send + animated typing indicator.</p></div>
         <div class="card"><div class="ic">📄</div><h4>New Group sheet</h4><p>Converted from a nav destination to a <code>ModalBottomSheet</code> with callbacks.</p></div>
+        <div class="card"><div class="ic">🖼️</div><h4>Avatar peek</h4><p>Tapping a chat-row avatar opens the picture full screen (WhatsApp-style) via a borderless <code>Dialog</code> + the new <code>:core:ui</code> <code>FullScreenImageViewer</code>; tapping the rest of the row still opens the chat (inner clickable consumes the tap).</p></div>
+        <div class="card"><div class="ic">👤</div><h4>Chat header avatar</h4><p>1:1 chats now carry the peer's avatar into the header — resolved by <code>uid</code> in <code>ChatViewModel</code> (<code>ChatRepository.getUserProfilePic</code>) so it works from every entry point and stays fresh; tappable to expand.</p></div>
+        <div class="card"><div class="ic">📷</div><h4>QR scanner orientation</h4><p>Scanner locked to portrait (<code>setOrientationLocked(true)</code>) for a consistent GPay/Paytm-style preview that no longer rotates out of sync with the device.</p></div>
+        <div class="card"><div class="ic">⋮</div><h4>Chat overflow menu (1:1)</h4><p>Top-right menu with <b>Contact info</b> (peer details + shared-media gallery), <b>Export chat (PDF)</b> (PdfDocument → cache → share via <code>FileProvider</code>), <b>Clear chat</b> (reuses <code>ChatRepository.clearChat</code>), and <b>Block / Unblock</b> (stored as <code>users/{uid}.blockedUsers</code>; composer disabled + banner while blocked).</p></div>
+        <div class="card"><div class="ic">🪪</div><h4>Profile redesign</h4><p>Replaced the stack of text buttons with a GPay/Paytm-style icon-action row (Save · Share · Logout), an avatar with a camera-edit badge (tap avatar to expand), and a <b>My&nbsp;QR ⇄ Scan</b> horizontal pager. The QR is generated off the main thread (<code>produceState</code> + <code>Dispatchers.Default</code>) so it never janks the dashboard pager; the Scan page launches the portrait-locked scanner and offers Chat / UPI-Pay. Logout now confirms first.</p></div>
       </div>
     </section>
 
@@ -385,9 +410,9 @@ interface DispatcherProvider { val default; val io; val main }</code></pre>
         </tbody>
       </table>
       <h3>Client wiring</h3>
-      <p>Retrofit/OkHttp are provided in <code>AppModule</code> (the dedicated <code>NetworkModule</code> is
-      currently commented out — a cleanup target). The FCM service is the <code>NotificationService</code>
-      Retrofit interface; Cloudinary signing is a direct OkHttp call in <code>CloudinaryUploadHelper</code>.</p>
+      <p>Retrofit/OkHttp are provided in <code>:core:data</code>'s <code>AppModule</code>. The FCM service is the
+      <code>NotificationService</code> Retrofit interface; Cloudinary signing is a direct OkHttp call in
+      <code>CloudinaryUploadHelper</code>.</p>
       <pre><code>// app/.../data/model/remote.kt
 interface NotificationService {
     @POST("send-fcm-notification")
@@ -409,6 +434,7 @@ interface NotificationService {
       </div>
       <p class="muted">ViewModels: <code>AuthViewModel</code> (login/register), <code>SplashScreenViewmodel</code>.
       Validation is being moved out of <code>LaunchedEffect</code> into the ViewModel.</p>
+      <div class="callout"><b>Roadmap — auth is interim.</b> Today's flow is Firebase-Auth-only: the client looks a user up by name/email in Firestore, then signs in with the resolved email/password. This is not production-grade. Planned: (1) <b>JWT session tokens</b> issued and verified by the Node backend so API calls (FCM trigger, Cloudinary signing) are authenticated rather than open; (2) <b>Google Sign-In</b> as an additional provider. The extracted <code>:feature:auth</code> module is the seam — screens + <code>AuthViewModel</code> are isolated, so the provider swap won't ripple through the app. The three backend endpoints are currently unauthenticated and should move behind JWT verification at the same time.</div>
     </section>
 
     <!-- FLOW MSG -->
@@ -421,8 +447,9 @@ interface NotificationService {
         <li><b>Write message.</b> The repo resolves the sender’s name, builds the payload (<code>text, senderId, senderName, timestamp</code>) and writes to <code>chats/{chatId}/messages/{messageId}</code>.</li>
         <li><b>Update metadata.</b> <code>updateChatMetadata(...)</code> writes <code>lastMessage</code>, <code>lastTimestamp</code> and bumps <code>unreadCount</code> into <b>both</b> users’ chat docs (for groups: every participant except the sender).</li>
         <li><b>Realtime receive.</b> The peer’s <code>listenMessages</code> listener fires <code>onAdded/onModified/onRemoved</code>, which upserts into Room → the Compose list recomposes from the local <code>Flow</code>.</li>
-        <li><b>Offline push.</b> If the peer is offline, the client calls <code>POST /send-fcm-notification</code>; the backend itself also skips delivery if it sees the recipient online.</li>
+        <li><b>Offline push.</b> For 1:1 the client calls <code>POST /send-fcm-notification</code> for the peer; for groups it now fans the call out to each participant except the sender. The backend skips anyone it sees online, so only offline members are pushed (reuses the single-recipient endpoint — no server change).</li>
       </ol>
+      <div class="callout"><b>Bug fixed (group fan-out).</b> Both <code>sendMessage</code> / <code>sendMediaMessage</code> previously gated the <code>updateChatMetadata</code> call on <code>receiverInfo != null</code>. For groups the receiver is the synthetic <code>"group"</code> (no user doc → null), so group messages never updated participants' dashboards. The guard is now <code>senderInfo != null</code>; <code>updateChatMetadata</code> reads the real participant list and fans out. (This also fixes a latent 1:1 case where a failed peer fetch silently dropped the sender's own list update.)</div>
       <div class="legend">
         <span class="pill t">text</span><span class="pill i">media (image/video)</span>
         <span class="pill v">location</span><span class="pill a">voice note</span>
@@ -497,10 +524,12 @@ interface NotificationService {
     <!-- GROUP -->
     <section id="flow-group">
       <h2>Group chat</h2>
-      <p>Groups are layered onto the same per-user chat schema. Creation (<code>NewGroupScreen</code>) picks
+      <p>Groups are layered onto the same per-user chat schema. Creation lives in <code>:feature:group</code>
+      (<code>NewGroupSheet</code>, a <code>ModalBottomSheet</code> the dashboard hosts): it picks
       contacts, generates a <code>groupId</code> UUID, optionally uploads a group icon, then writes an identical
       metadata doc into every participant’s <code>chats</code> sub-collection so the group appears for everyone
-      immediately.</p>
+      immediately. Group <em>messaging</em> afterwards is handled by the shared chat screen in
+      <code>:feature:chat</code>.</p>
       <div class="kv">
         <b>Broadcast</b><span>On send, <code>senderName</code> is embedded in the payload; <code>updateChatMetadata</code> fans <code>lastMessage</code> out to all participants and increments <code>unreadCount</code> for everyone but the sender.</span>
         <b>Names</b><span><code>ChatVM</code> resolves <code>participants[]</code> → <code>participantNames</code> map to label incoming bubbles.</span>
@@ -532,10 +561,11 @@ interface NotificationService {
       <div class="timeline">
         <div class="tl done"><h4>(a) Package hygiene <span class="pill ok">merged</span></h4><p class="muted">Normalised every package to match its folder; fixed all imports; removed dead default-package code. Build green.</p></div>
         <div class="tl done"><h4>(b) <code>:core</code> modules <span class="pill ok">done (local)</span></h4><p class="muted">All four created &amp; building: <code>:core:common</code> (UiState/DataResult/Dispatchers), <code>:core:domain</code> (models + base UseCase/FlowUseCase), <code>:core:data</code> (FirebaseSource, Room, Retrofit, Cloudinary, Hilt AppModule — cross-module Hilt verified), <code>:core:ui</code> (Material 3 design system + components).</p></div>
-        <div class="tl now"><h4>(c) Feature modules + use cases <span class="pill work">next</span></h4><p class="muted">Extract auth/dashboard/chat/status/profile/group; VMs depend on use cases only.</p></div>
+        <div class="tl done"><h4>(c) Feature modules + use cases <span class="pill ok">done (local)</span></h4><p class="muted">Module split done — all six features extracted (auth, chat, status, profile, dashboard, group). Use-case layering now done for <b>all five ViewModels</b> (chat, dashboard, status, profile, auth): domain interfaces (<code>MessageRepository</code>, <code>ChatListRepository</code>, <code>UserDirectoryRepository</code>, <code>MutePreferencesRepository</code>, <code>StatusRepository</code>, <code>ProfileRepository</code>, <code>AuthRepository</code>) + use cases (<code>:core:domain/usecase/{chat ~20, dashboard 9, status 6, profile 4, auth 3}</code>) sit between every VM and <code>:core:data</code>, so no ViewModel touches a repository or Firebase data source directly (only <code>FirebaseAuth</code> <em>identity</em> — current uid / sign-out — is read directly, by design). Status, profile and auth got dedicated impls (<code>StatusRepositoryImpl</code>, <code>ProfileRepositoryImpl</code>, <code>AuthRepositoryImpl</code>) rather than borrowing the chat repo. <b>Optional follow-up:</b> further split the remaining <code>FirebaseSource</code> god data-source behind narrower interfaces.</p></div>
         <div class="tl done"><h4>(d) Single-host navigation <span class="pill ok">done (local)</span></h4><p class="muted">Type-safe sealed <code>Destination</code>; auth (splash/login/signup) in a nested graph; all call sites de-stringified; dead standalone profile route removed; deep link + FCM chat nav preserved. Remaining: convert overlay screens (New Group, etc.) to sheets.</p></div>
         <div class="tl done"><h4>(e) Performance <span class="pill ok">done (local)</span></h4><p class="muted">Pager <code>beyondViewportPageCount</code>, per-row flow collectors hoisted, <code>collectAsStateWithLifecycle</code>, stable list keys, sized Coil/Avatar, Compose stability config for models, dead graphicsLayer removed across Dashboard/Chat/Status.</p></div>
-        <div class="tl done"><h4>(f) Design system + redesign <span class="pill ok">in progress (local)</span></h4><p class="muted">Done: auth (login/register) reformation on the design system, Dashboard skeleton/empty states + <code>animateItem()</code>, tab fade-through, container-transform chat open, bubble send + animated typing indicator, New Group → bottom sheet, Status/Chat empty states. Remaining: true shared-element chat open, broader screen polish.</p></div>
+        <div class="tl now"><h4>(f) Design system + redesign <span class="pill work">in progress (local)</span></h4><p class="muted">Done: auth (login/register) reformation on the design system, Dashboard skeleton/empty states + <code>animateItem()</code>, tab fade-through, container-transform chat open, bubble send + animated typing indicator, New Group → bottom sheet, Status/Chat empty states, and chat transient errors now shown via a Material 3 <b>snackbar</b> (driven by the new <code>UiEvent</code> channel) instead of a Toast. <b>Remaining:</b> true shared-element chat open (best tuned with the app running) and broader screen-by-screen polish.</p></div>
+        <div class="tl now"><h4>(g) Code quality &amp; cross-cutting <span class="pill work">in progress (local)</span></h4><p class="muted">Done: one-place error mapping (<code>Throwable.toUserMessage()</code> wired into the base use cases), an <code>AppLogger</code> log wrapper, and a one-shot <code>UiEvent</code> + <code>EventEmitter</code> effects primitive — all in <code>:core:common</code>. <b>The app-wide <code>Log</code>/<code>Toast</code> sweep is complete</b>: every <code>android.util.Log</code> call now goes through <code>AppLogger</code> (features, app workers/FCM service, and <code>:core:data</code>), and every <code>Toast</code> is gone — transient messages now surface as Material 3 <b>snackbars</b> (each screen hosts a <code>SnackbarHostState</code>; a dead VM toast flag was removed). <b>Remaining:</b> add unit tests for use cases + a couple of VM tests; remove the Material 2 dependency (M3 <code>SwipeToDismissBox</code>); security hardening (move the embedded Cloudinary secret server-side; JWT-protect the three backend endpoints).</p></div>
       </div>
     </section>
 

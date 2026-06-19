@@ -1,6 +1,6 @@
 package com.example.ripplechat.core.data.firebase
 
-import android.util.Log
+import com.example.ripplechat.core.common.log.AppLogger
 import com.example.ripplechat.core.domain.model.ChatMessage
 import com.example.ripplechat.core.domain.model.Status
 import com.google.firebase.auth.FirebaseAuth
@@ -27,10 +27,10 @@ class FirebaseSource(
                 .document(uid)
                 .update("fcmToken", token)
                 .addOnSuccessListener {
-                    Log.d("FirebaseSource", "Token saved: $token")
+                    AppLogger.d("FirebaseSource", "Token saved: $token")
                 }
                 .addOnFailureListener {
-                    Log.e("FirebaseSource", "Failed to save token: ${it.message}")
+                    AppLogger.e("FirebaseSource", "Failed to save token: ${it.message}")
                 }
         }
     }
@@ -136,17 +136,17 @@ class FirebaseSource(
                         .build()
                     val response = client.newCall(request).execute()
                     if (response.isSuccessful) {
-                        Log.d("FirebaseSource", "Cloudinary delete OK: $publicId ($resourceType)")
+                        AppLogger.d("FirebaseSource", "Cloudinary delete OK: $publicId ($resourceType)")
                     } else {
-                        Log.e("FirebaseSource", "Cloudinary delete failed (${response.code}): ${response.body?.string()}")
+                        AppLogger.e("FirebaseSource", "Cloudinary delete failed (${response.code}): ${response.body?.string()}")
                     }
                 } catch (e: Exception) {
-                    Log.e("FirebaseSource", "Error deleting Cloudinary asset $publicId: ${e.message}")
+                    AppLogger.e("FirebaseSource", "Error deleting Cloudinary asset $publicId: ${e.message}")
                     // Non-critical — continue deleting other assets
                 }
             }
         } catch (e: Exception) {
-            Log.e("FirebaseSource", "wipeChatMedia failed: ${e.message}")
+            AppLogger.e("FirebaseSource", "wipeChatMedia failed: ${e.message}")
         }
     }
     // FIX: Add missing function to FirebaseSource
@@ -186,7 +186,7 @@ class FirebaseSource(
             // Delete the parent chat document (chats/{chatId} stores typing, lastMessage etc.)
             firestore.collection("chats").document(chatId).delete().await()
         } catch (e: Exception) {
-            Log.e("FirebaseSource", "Error clearing chat messages: ${e.message}")
+            AppLogger.e("FirebaseSource", "Error clearing chat messages: ${e.message}")
         }
     }
 
@@ -387,7 +387,7 @@ class FirebaseSource(
             .orderBy("lastTimestamp", Query.Direction.DESCENDING)
             .addSnapshotListener { snapshot, e ->
                 if (e != null || snapshot == null) {
-                    Log.e("FirebaseSource", "Error listening to user chats: ${e?.message}")
+                    AppLogger.e("FirebaseSource", "Error listening to user chats: ${e?.message}")
                     onChange(emptyList())
                     return@addSnapshotListener
                 }
@@ -479,7 +479,7 @@ class FirebaseSource(
             val doc = firestore.collection("users").document(uid).get().await()
             doc.data
         } catch (e: Exception) {
-            Log.e("FirebaseSource", "Error getting user info: ${e.message}")
+            AppLogger.e("FirebaseSource", "Error getting user info: ${e.message}")
             null
         }
     }
@@ -568,12 +568,12 @@ class FirebaseSource(
 
                 val response = okhttp3.OkHttpClient().newCall(request).execute()
                 if (response.isSuccessful) {
-                    Log.d("FirebaseSource", "Cloudinary media deleted: $publicId")
+                    AppLogger.d("FirebaseSource", "Cloudinary media deleted: $publicId")
                 } else {
-                    Log.e("FirebaseSource", "Cloudinary delete failed (${response.code}): ${response.body?.string()}")
+                    AppLogger.e("FirebaseSource", "Cloudinary delete failed (${response.code}): ${response.body?.string()}")
                 }
             } catch (e: Exception) {
-                Log.e("FirebaseSource", "Error deleting Cloudinary media: ${e.message}", e)
+                AppLogger.e("FirebaseSource", "Error deleting Cloudinary media: ${e.message}", e)
                 // Non-critical — status doc is already deleted from Firestore
             }
         }
