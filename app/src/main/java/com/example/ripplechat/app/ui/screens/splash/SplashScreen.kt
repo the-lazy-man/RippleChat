@@ -1,4 +1,5 @@
-package com.example.ripplechat.app.data.model.ui.theme.screens.splash
+package com.example.ripplechat.app.ui.screens.splash
+import com.example.ripplechat.core.common.navigation.Destination
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
@@ -32,12 +33,12 @@ fun SplashScreen(navController: NavController) {
             val isLoggedIn = viewModel.isUserLoggedIn()
 
             if (isLoggedIn) {
-                navController.navigate("dashboard") {
-                    popUpTo("splash") { inclusive = true }
+                navController.navigate(Destination.Dashboard.route) {
+                    popUpTo(Destination.Splash.route) { inclusive = true }
                 }
             } else {
-                navController.navigate("login") {
-                    popUpTo("splash") { inclusive = true }
+                navController.navigate(Destination.Login.route) {
+                    popUpTo(Destination.Splash.route) { inclusive = true }
                 }
             }
         }

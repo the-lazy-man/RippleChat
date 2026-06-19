@@ -1,4 +1,5 @@
 package com.example.ripplechat
+import com.example.ripplechat.core.common.navigation.Destination
 
 import android.Manifest
 import android.content.Intent
@@ -14,9 +15,9 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
-import com.example.ripplechat.app.data.local.NotificationPreferences
-import com.example.ripplechat.data.repository.ChatRepository
-import com.example.ripplechat.ui.theme.RippleChatTheme
+import com.example.ripplechat.core.data.local.NotificationPreferences
+import com.example.ripplechat.core.data.repository.ChatRepository
+import com.example.ripplechat.core.ui.theme.RippleChatTheme
 import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -57,7 +58,7 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(navController) {
                     if (hasPendingNotificationNavigation) {
                         pendingNavigation?.let {
-                            navController.navigate("chat/${it.first}/${it.second}/${it.third}") {
+                            navController.navigate(Destination.Chat.create(it.first, it.second, it.third)) {
                                 launchSingleTop = true
                             }
                             hasPendingNotificationNavigation = false
@@ -91,7 +92,7 @@ class MainActivity : ComponentActivity() {
 
         if (this::navController.isInitialized && hasPendingNotificationNavigation) {
             pendingNavigation?.let {
-                navController.navigate("chat/${it.first}/${it.second}/${it.third}") {
+                navController.navigate(Destination.Chat.create(it.first, it.second, it.third)) {
                     launchSingleTop = true
                 }
                 hasPendingNotificationNavigation = false

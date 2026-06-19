@@ -1,11 +1,11 @@
 package com.example.ripplechat.app.data.local
 
 import android.content.Context
-import android.util.Log
+import com.example.ripplechat.core.common.log.AppLogger
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import com.example.ripplechat.app.di.ChatRepositoryEntryPoint
-import com.example.ripplechat.data.repository.ChatRepository
+import com.example.ripplechat.core.data.di.ChatRepositoryEntryPoint
+import com.example.ripplechat.core.data.repository.ChatRepository
 import dagger.hilt.android.EntryPointAccessors
 
 /**
@@ -26,7 +26,7 @@ class DeleteChatMessagesWorker(
         val chatId = inputData.getString(KEY_CHAT_ID)
 
         if (chatId.isNullOrBlank()) {
-            Log.e(TAG, "Missing chatId. Cannot delete messages.")
+            AppLogger.e(TAG, "Missing chatId. Cannot delete messages.")
             return Result.failure()
         }
 
@@ -37,17 +37,17 @@ class DeleteChatMessagesWorker(
                 ChatRepositoryEntryPoint::class.java
             ).chatRepository()
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to retrieve ChatRepository via Hilt EntryPoint", e)
+            AppLogger.e(TAG, "Failed to retrieve ChatRepository via Hilt EntryPoint", e)
             return Result.failure()
         }
 
         return try {
             // Delete all Firestore messages + Cloudinary media for this chat
             chatRepository.deleteChatMessages(chatId)
-            Log.d(TAG, "All messages deleted successfully in chat: $chatId")
+            AppLogger.d(TAG, "All messages deleted successfully in chat: $chatId")
             Result.success()
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to delete chat messages. Retrying.", e)
+            AppLogger.e(TAG, "Failed to delete chat messages. Retrying.", e)
             Result.retry()
         }
     }

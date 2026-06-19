@@ -1,4 +1,4 @@
-package com.example.ripplechat.app.data.model.ui.theme.screens.splash
+package com.example.ripplechat.app.ui.screens.splash
 
 
 import androidx.lifecycle.ViewModel

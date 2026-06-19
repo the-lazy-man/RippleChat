@@ -50,7 +50,24 @@ android {
         buildConfig = true
     }
 }
+
+composeCompiler {
+    // Treat domain models (and listed stdlib types) as stable to reduce recomposition.
+    stabilityConfigurationFile = rootProject.layout.projectDirectory.file("compose_stability.conf")
+}
+
 dependencies {
+    // Internal modules
+    implementation(project(":core:common"))
+    implementation(project(":core:domain"))
+    implementation(project(":core:data"))
+    implementation(project(":core:ui"))
+    implementation(project(":feature:auth"))
+    implementation(project(":feature:chat"))
+    implementation(project(":feature:status"))
+    implementation(project(":feature:profile"))
+    implementation(project(":feature:dashboard"))
+
     // ... (Your existing Firebase and core KTX dependencies)
     implementation("com.google.firebase:firebase-analytics")
     implementation(platform("com.google.firebase:firebase-bom:33.1.0"))
@@ -91,6 +108,7 @@ dependencies {
     // Core Compose Dependencies
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.2")
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.ui)
